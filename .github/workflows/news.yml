@@ -1,0 +1,24 @@
+name: Collect law news
+on:
+  schedule:
+    - cron: "23 1,5,9,13,17 * * *"
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/news.yml", "scripts/fetch_news.py"]
+permissions:
+  contents: write
+concurrency: news
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/fetch_news.py
+      - run: |
+          git config user.name "news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news.json
+          git diff --cached --quiet || git commit -m "Refresh law news"
+          git pull --rebase -q
+          git push
